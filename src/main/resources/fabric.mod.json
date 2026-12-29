@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "id": "fastprinter",
+  "version": "1.0.0",
+  "name": "Fast Litematica Printer",
+  "environment": "client",
+  "entrypoints": { "client": ["com.example.fastprinter.FastPrinter"] },
+  "depends": { "fabricloader": ">=0.19.5", "minecraft": "~26.3", "java": ">=25", "fabric-api": "*", "litematica": "*", "malilib": "*" }
+}
