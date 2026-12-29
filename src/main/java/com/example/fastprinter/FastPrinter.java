@@ -153,6 +153,19 @@ public class FastPrinter implements ClientModInitializer {
                     return client.gameMode.useItemOn(player, InteractionHand.MAIN_HAND, hit).consumesAction();
                 }
             }
+            // Nothing to click against: place straight into the air.
+            for (Direction face : Direction.values()) {
+                for (double dy : new double[]{-0.25, 0.25}) {
+                    Vec3 point = Vec3.atCenterOf(pos).add(0, dy, 0);
+                    BlockHitResult hit = new BlockHitResult(point, face, pos, false);
+                    BlockState result = item.getBlock().getStateForPlacement(
+                            new BlockPlaceContext(player, InteractionHand.MAIN_HAND, stack, hit));
+                    if (result == null || !matches(wanted, result)) continue;
+
+                    player.getInventory().setSelectedSlot(slot);
+                    return client.gameMode.useItemOn(player, InteractionHand.MAIN_HAND, hit).consumesAction();
+                }
+            }
             return false;
         }
         return false;
