@@ -27,7 +27,8 @@ import java.util.Comparator;
 import java.util.List;
 
 public class FastPrinter implements ClientModInitializer {
-    private static final double REACH = 4.5;
+    private static final double MAX_REACH = 16;
+    private static final int CREATIVE_SLOT = 8;   // 9th hotbar slot, gets overwritten in creative
     private static final int[] SPEEDS = {1, 2, 4, 8};   // blocks per tick (20 ticks = 1 second)
     private static final List<Property<?>> MUST_MATCH = List.of(
             BlockStateProperties.FACING, BlockStateProperties.HORIZONTAL_FACING,
@@ -81,10 +82,13 @@ public class FastPrinter implements ClientModInitializer {
         Level world = client.level;
         Vec3 eyes = player.getEyePosition();
         BlockPos center = BlockPos.containing(eyes);
+        // Follows your real reach, so the /attribute command makes the printer reach further.
+        double reach = Math.min(player.blockInteractionRange() + 0.5, MAX_REACH);
+        int r = (int) Math.ceil(reach);
 
         List<BlockPos> todo = new ArrayList<>();
-        for (BlockPos p : BlockPos.betweenClosed(center.offset(-5, -5, -5), center.offset(5, 5, 5))) {
-            if (eyes.distanceToSqr(Vec3.atCenterOf(p)) > REACH * REACH) continue;
+        for (BlockPos p : BlockPos.betweenClosed(center.offset(-r, -r, -r), center.offset(r, r, r))) {
+            if (eyes.distanceToSqr(Vec3.atCenterOf(p)) > reach * reach) continue;
             if (!world.getBlockState(p).canBeReplaced()) continue;
             BlockState wanted = schematic.getBlockState(p);
             if (wanted.isAir() || !wanted.getFluidState().isEmpty()) continue;
@@ -108,6 +112,19 @@ public class FastPrinter implements ClientModInitializer {
         Level world = client.level;
         if (!wanted.canSurvive(world, pos)
                 || !world.isUnobstructed(wanted, pos, CollisionContext.empty())) return false;
+
+        boolean creative = player.getAbilities().instabuild;
+        boolean inHotbar = false;
+        for (int i = 0; i < 9; i++) {
+            if (player.getInventory().getItem(i).getItem() instanceof BlockItem b
+                    && b.getBlock() == wanted.getBlock()) inHotbar = true;
+        }
+        if (!inHotbar && creative && wanted.getBlock().asItem() instanceof BlockItem b
+                && b.getBlock() == wanted.getBlock()) {
+            ItemStack picked = new ItemStack(b);
+            player.getInventory().setItem(CREATIVE_SLOT, picked);
+            client.gameMode.handleCreativeModeItemAdd(picked, 36 + CREATIVE_SLOT);
+        }
 
         for (int slot = 0; slot < 9; slot++) {
             ItemStack stack = player.getInventory().getItem(slot);
